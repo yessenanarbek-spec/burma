@@ -309,5 +309,49 @@ function fix(){
 }
 setInterval(fix,700);fix();
 })();
+</script><script>
+(function(){
+const st=document.createElement('style');
+st.textContent='.repeat-badge,.repeat-badge2{display:none!important}';
+document.head.appendChild(st);
+function norm(s){return (s||'').toLowerCase().replace(/\d+([.,]\d+)?/g,' ').replace(/\bмм\b/g,' ').replace(/[?.,!;:()«»"']/g,' ').replace(/\s+/g,' ').trim()}
+function parseAll(text){
+  let code=(text.match(/[А-ЯA-Z]{1,4}-\d+/i)||[''])[0].toUpperCase();
+  if(!code){const m=text.match(/(РПХ|ББ|СП|ОЗП)[|\s-]*(\d{1,4})(?![\d])/i);if(m)code=m[1].toUpperCase()+'-'+m[2]}
+  let date=(text.match(/\d{2}\.\d{2}\.\d{4}/)||[''])[0];
+  if(!date){const m=text.match(/(\d{4})-(\d{2})-(\d{2})/);if(m)date=m[3]+'.'+m[2]+'.'+m[1]}
+  if(!date){const m=text.match(/\b(1[6-9]\d{11})\b/);if(m){const d=new Date(+m[1]);date=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()}}
+  const lines=text.split(/[\n|]/).map(x=>x.trim()).filter(l=>
+    l.length>=2&&l.length<=70&&/[А-Яа-яA-Za-z]/.test(l)&&
+    !l.startsWith('data:')&&!l.startsWith('http')&&
+    l.toUpperCase()!==code&&l!=='Өшіру'&&!/^(РПХ|ББ|СП|ОЗП)$/i.test(l)&&
+    !l.includes('Қайталанды')&&
+    !/^\d{2}\.\d{2}\.\d{4}$/.test(l)&&!/^\d{4}-\d{2}-\d{2}/.test(l)&&!/^\S{21,}$/.test(l)
+  );
+  return{code,date,keys:[...new Set(lines.map(l=>code+'|'+norm(l)).filter(k=>k.split('|')[1]))]};
+}
+function cards(){return [...document.querySelectorAll('div,li,tr')].filter(e=>{const t=e.innerText||'';return /[А-ЯA-Z]{1,4}-\d+/i.test(t)&&/\d{2}\.\d{2}\.\d{4}/.test(t)&&![...e.children].some(c=>/[А-ЯA-Z]{1,4}-\d+/i.test(c.innerText||'')&&/\d{2}\.\d{2}\.\d{4}/.test(c.innerText||''))})}
+function fix(){
+  const groups={};
+  function add(text){const p=parseAll(text);if(p.code&&p.date)p.keys.forEach(k=>{(groups[k]=groups[k]||new Set()).add(p.date)})}
+  for(let i=0;i<localStorage.length;i++){
+    try{const v=JSON.parse(localStorage.getItem(localStorage.key(i)));
+      (function walk(o){if(Array.isArray(o))o.forEach(walk);else if(o&&typeof o==='object'){add(Object.values(o).filter(x=>typeof x==='string'||typeof x==='number').join('|'));Object.values(o).forEach(walk)}})(v);
+    }catch(e){}
+  }
+  cards().forEach(e=>add((e.innerText||'').split('\n').join('|')));
+  cards().forEach(e=>{
+    const p=parseAll((e.innerText||'').split('\n').join('|'));
+    const n=Math.max(0,...p.keys.map(k=>groups[k]?groups[k].size:0));
+    let b=e.querySelector('.repeat-badge3');
+    if(n>1){
+      e.style.outline='2px solid #e53935';
+      if(!b){b=document.createElement('div');b.className='repeat-badge3';b.style.cssText='background:#e53935;color:#fff;font-weight:700;padding:4px 8px;border-radius:8px;display:inline-block;margin:6px 0;font-size:13px';e.prepend(b)}
+      b.textContent='🔁 Қайталанды: '+n+' рет';
+    }else if(b)b.remove();
+  });
+}
+setInterval(fix,700);fix();
+})();
 </script></body>
 </html>
