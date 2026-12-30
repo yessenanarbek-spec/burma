@@ -16,14 +16,21 @@ textarea{min-height:80px}
 button{width:100%;font-size:17px;padding:14px;border:0;border-radius:12px;background:#007aff;color:#fff;margin-top:16px}
 button.gray{background:#e5e5ea;color:#111}
 button.red{background:none;color:#ff3b30;width:auto;padding:6px;font-size:15px;margin:0}
-.rec{border-top:1px solid #eee;padding:12px 0}
+.check{width:44px;height:44px;border-radius:50%;border:2px solid #ccc;background:#fff;color:transparent;font-size:24px;line-height:1;padding:0;margin:0;flex-shrink:0}
+.check.on{background:#34c759;border-color:#34c759;color:#fff}
+.tabs{display:flex;gap:8px;margin:12px 0}
+.tabs button{margin:0;padding:10px 4px;font-size:16px;background:#e5e5ea;color:#111}
+.tabs button.on{background:#007aff;color:#fff}
+.rec{border-top:1px solid #eee;padding:12px 0;display:flex;gap:12px}
 .rec:first-child{border-top:0}
+.rec .body{flex:1;min-width:0}
 .num{font-size:19px;font-weight:700;color:#007aff}
 .date{color:#666;font-size:14px}
 .defect{font-size:17px;margin:6px 0;white-space:pre-wrap}
 img{width:100%;border-radius:10px;margin-top:8px}
 .row{display:flex;justify-content:space-between;align-items:center}
 .empty{color:#888;text-align:center;padding:20px}
+.count{font-size:15px;color:#c0392b;font-weight:600}
 </style>
 </head>
 <body>
@@ -43,8 +50,14 @@ img{width:100%;border-radius:10px;margin-top:8px}
 </div>
 
 <div class="card">
+<div class="count" id="count"></div>
 <label>Іздеу: нөмір немесе ақау</label>
 <input id="search" placeholder="ББ-12" oninput="render()">
+<div class="tabs">
+<button id="t-all" class="on" onclick="setTab('all')">Барлығы</button>
+<button id="t-no" onclick="setTab('no')">○</button>
+<button id="t-yes" onclick="setTab('yes')">✓</button>
+</div>
 <div id="list"></div>
 </div>
 
@@ -55,7 +68,7 @@ img{width:100%;border-radius:10px;margin-top:8px}
 </div>
 
 <script>
-let db, records=[];
+let db, records=[], tab='all';
 const req=indexedDB.open('burma',1);
 req.onupgradeneeded=e=>e.target.result.createObjectStore('r',{keyPath:'id'});
 req.onsuccess=e=>{db=e.target.result;load()};
@@ -64,6 +77,7 @@ document.getElementById('date').value=new Date().toISOString().slice(0,10);
 function tx(mode){return db.transaction('r',mode).objectStore('r')}
 function load(){tx('readonly').getAll().onsuccess=e=>{records=e.target.result;render()}}
 function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function setTab(t){tab=t;render()}
 
 function compress(file,cb){
  if(!file)return cb('');
@@ -84,7 +98,7 @@ function save(){
  const date=document.getElementById('date').value;
  if(num.length<4||!defect){alert('Нөмір мен ақауды жаз');return}
  compress(document.getElementById('photo').files[0],photo=>{
-  const r={id:Date.now(),num,date,defect,photo};
+  const r={id:Date.now(),num,date,defect,photo,sent:false};
   tx('readwrite').put(r).onsuccess=()=>{
    records.push(r);
    document.getElementById('defect').value='';
@@ -92,6 +106,12 @@ function save(){
    render();alert('Сақталды');
   };
  });
+}
+
+function toggleSent(id){
+ const r=records.find(x=>x.id===id);
+ r.sent=!r.sent;
+ tx('readwrite').put(r).onsuccess=render;
 }
 
 function del(id){
@@ -102,19 +122,28 @@ function del(id){
 }
 
 function render(){
+ ['all','no','yes'].forEach(t=>
+  document.getElementById('t-'+t).className=tab===t?'on':'');
+ const unsent=records.filter(r=>!r.sent).length;
+ document.getElementById('count').textContent=
+  unsent?'○ Жіберілмеген: '+unsent:'✓ Барлығы жіберілген';
  const q=document.getElementById('search').value.trim().toUpperCase();
  const nums=[...new Set(records.map(r=>r.num))].sort();
  document.getElementById('nums').innerHTML=nums.map(n=>`<option value="${esc(n)}">`).join('');
  const list=records
+  .filter(r=>tab==='all'||(tab==='yes')===!!r.sent)
   .filter(r=>!q||r.num.includes(q)||r.defect.toUpperCase().includes(q))
   .sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
  document.getElementById('list').innerHTML=list.length?list.map(r=>`
   <div class="rec">
-   <div class="row"><span class="num" onclick="document.getElementById('search').value='${esc(r.num)}';render()">${esc(r.num)}</span>
-   <button class="red" onclick="del(${r.id})">Өшіру</button></div>
-   <div class="date">${r.date.split('-').reverse().join('.')}</div>
-   <div class="defect">${esc(r.defect)}</div>
-   ${r.photo?`<img src="${r.photo}">`:''}
+   <button class="check ${r.sent?'on':''}" onclick="toggleSent(${r.id})">✓</button>
+   <div class="body">
+    <div class="row"><span class="num" onclick="document.getElementById('search').value='${esc(r.num)}';render()">${esc(r.num)}</span>
+    <button class="red" onclick="del(${r.id})">Өшіру</button></div>
+    <div class="date">${r.date.split('-').reverse().join('.')}</div>
+    <div class="defect">${esc(r.defect)}</div>
+    ${r.photo?`<img src="${r.photo}">`:''}
+   </div>
   </div>`).join(''):'<div class="empty">Жазба жоқ</div>';
 }
 
