@@ -353,5 +353,32 @@ function fix(){
 }
 setInterval(fix,700);fix();
 })();
+</script><script>
+(function(){
+const map={a:'а',c:'с',e:'е',o:'о',p:'р',x:'х',y:'у',b:'в',h:'н',k:'к',m:'м',t:'т'};
+function norm(s){return (s||'').toLowerCase().split('').map(ch=>map[ch]||ch).join('').replace(/\d+([.,]\d+)?/g,' ').replace(/\bмм\b/g,' ').replace(/[^а-яёa-z ]/g,' ').replace(/\s+/g,' ').trim()}
+function parse(t){
+  const code=(t.match(/[А-ЯA-Z]{1,4}-\d+/i)||[''])[0].toLowerCase().split('').map(ch=>map[ch]||ch).join('').toUpperCase();
+  const date=(t.match(/\d{2}\.\d{2}\.\d{4}/)||[''])[0];
+  const lines=t.split(/[\n|]/).map(x=>x.trim()).filter(l=>l.length>=2&&l.length<=70&&/[А-Яа-яA-Za-z]/.test(l)&&!l.includes('Қайталанды')&&l!=='Өшіру');
+  return{code,date,keys:lines.map(l=>code+'|'+norm(l))};
+}
+function cards(){return[...document.querySelectorAll('div,li,tr')].filter(e=>{const t=e.innerText||'';return/[А-ЯA-Z]{1,4}-\d+/i.test(t)&&/\d{2}\.\d{2}\.\d{4}/.test(t)&&![...e.children].some(c=>/[А-ЯA-Z]{1,4}-\d+/i.test(c.innerText||'')&&/\d{2}\.\d{2}\.\d{4}/.test(c.innerText||''))})}
+function fix(){
+  const g={};
+  function add(t){const p=parse(t);if(p.code&&p.date)p.keys.forEach(k=>{(g[k]=g[k]||new Set()).add(p.date)})}
+  for(let i=0;i<localStorage.length;i++){try{const v=JSON.parse(localStorage.getItem(localStorage.key(i)));(function w(o){if(Array.isArray(o))o.forEach(w);else if(o&&typeof o==='object'){add(Object.values(o).filter(x=>typeof x==='string'||typeof x==='number').join('|'));Object.values(o).forEach(w)}})(v)}catch(e){}}
+  cards().forEach(e=>add((e.innerText||'').split('\n').join('|')));
+  cards().forEach(e=>{
+    if(e.querySelector('.repeat-badge3'))return;
+    const p=parse((e.innerText||'').split('\n').join('|'));
+    const n=Math.max(0,...p.keys.map(k=>g[k]?g[k].size:0));
+    let b=e.querySelector('.repeat-badge4');
+    if(n>1){e.style.outline='2px solid #e53935';if(!b){b=document.createElement('div');b.className='repeat-badge4';b.style.cssText='background:#e53935;color:#fff;font-weight:700;padding:4px 8px;border-radius:8px;display:inline-block;margin:6px 0;font-size:13px';e.prepend(b)}b.textContent='🔁 Қайталанды: '+n+' рет'}
+    else if(b)b.remove();
+  });
+}
+setInterval(fix,700);fix();
+})();
 </script></body>
 </html>
