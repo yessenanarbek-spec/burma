@@ -220,5 +220,53 @@ function mark(){
 let timer;new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(mark,300)}).observe(document.body,{childList:true,subtree:true});
 mark();
 })();
+</script><script>
+(function(){
+function norm(s){return (s||'').toLowerCase().replace(/\d+([.,]\d+)?/g,' ').replace(/\bмм\b/g,' ').replace(/[?.,!;:()«»"']/g,' ').replace(/\s+/g,' ').trim()}
+function parse(text){
+  const code=(text.match(/[А-ЯA-Z]{1,4}-\d+/i)||[''])[0].toUpperCase();
+  let date=(text.match(/\d{2}\.\d{2}\.\d{4}/)||[''])[0];
+  if(!date){const m=text.match(/(\d{4})-(\d{2})-(\d{2})/);if(m)date=m[3]+'.'+m[2]+'.'+m[1]}
+  const lines=text.split(/[\n|]/).map(x=>x.trim()).filter(l=>
+    l.length>=2&&l.length<=70&&/[А-Яа-яA-Za-z]/.test(l)&&
+    !l.startsWith('data:')&&!l.startsWith('http')&&
+    l.toUpperCase()!==code&&l!=='Өшіру'&&
+    !/^\d{2}\.\d{2}\.\d{4}$/.test(l)&&!/^\d{4}-\d{2}-\d{2}/.test(l)&&
+    !(/^\S{21,}$/.test(l))
+  );
+  const defect=lines.sort((a,b)=>(b.match(/[А-Яа-яA-Za-z]/g)||[]).length-(a.match(/[А-Яа-яA-Za-z]/g)||[]).length)[0]||'';
+  return{code,date,key:code+'|'+norm(defect)};
+}
+function cards(){
+  return [...document.querySelectorAll('div,li,tr')].filter(e=>{
+    const t=e.innerText||'';
+    return /[А-ЯA-Z]{1,4}-\d+/i.test(t)&&/\d{2}\.\d{2}\.\d{4}/.test(t)&&
+    ![...e.children].some(c=>/[А-ЯA-Z]{1,4}-\d+/i.test(c.innerText||'')&&/\d{2}\.\d{2}\.\d{4}/.test(c.innerText||''));
+  });
+}
+function fix(){
+  const groups={};
+  function add(text){const p=parse(text);if(p.code&&p.date&&p.key.split('|')[1]){(groups[p.key]=groups[p.key]||new Set()).add(p.date)}}
+  for(let i=0;i<localStorage.length;i++){
+    try{const v=JSON.parse(localStorage.getItem(localStorage.key(i)));
+      (function walk(o){if(Array.isArray(o))o.forEach(walk);else if(o&&typeof o==='object'){add(Object.values(o).filter(x=>typeof x==='string'||typeof x==='number').join('|'));Object.values(o).forEach(walk)}})(v);
+    }catch(e){}
+  }
+  cards().forEach(e=>add((e.innerText||'').split('\n').join('|')));
+  const ok={};Object.entries(groups).forEach(([k,s])=>{if(s.size>1)ok[k]=s.size});
+  cards().forEach(e=>{
+    const p=parse((e.innerText||'').split('\n').join('|'));
+    let b=e.querySelector('.repeat-badge2');
+    if(ok[p.key]){
+      e.style.outline='2px solid #e53935';
+      if(!b){b=document.createElement('div');b.className='repeat-badge2';
+        b.style.cssText='background:#e53935;color:#fff;font-weight:700;padding:4px 8px;border-radius:8px;display:inline-block;margin:6px 0;font-size:13px';
+        e.prepend(b);}
+      b.textContent='🔁 Қайталанды: '+ok[p.key]+' рет';
+    }else if(b){b.remove()}
+  });
+}
+setInterval(fix,700);fix();
+})();
 </script></body>
 </html>
