@@ -380,5 +380,39 @@ function fix(){
 }
 setInterval(fix,700);fix();
 })();
+</script><script>
+(function(){
+const st=document.createElement('style');
+st.textContent='.repeat-badge,.repeat-badge2,.repeat-badge3,.repeat-badge4{display:none!important}';
+document.head.appendChild(st);
+const map={a:'а',c:'с',e:'е',o:'о',p:'р',x:'х',y:'у'};
+function norm(s){return (s||'').toLowerCase().split('').map(ch=>map[ch]||ch).join('').replace(/\d+([.,]\d+)?/g,' ').replace(/мм/g,' ').replace(/[^а-яёa-z ]/g,' ').replace(/\s+/g,' ').trim()}
+function cards(){return[...document.querySelectorAll('div,li,tr')].filter(e=>{const t=e.innerText||'';return/[А-ЯA-Z]{1,4}-\d+/i.test(t)&&/\d{2}\.\d{2}\.\d{4}/.test(t)&&![...e.children].some(c=>/[А-ЯA-Z]{1,4}-\d+/i.test(c.innerText||'')&&/\d{2}\.\d{2}\.\d{4}/.test(c.innerText||''))})}
+function parse(e){
+  const lines=(e.innerText||'').split('\n').map(x=>x.trim()).filter(x=>x&&!x.includes('Қайталанды'));
+  const code=(lines.join(' ').match(/[А-ЯA-Z]{1,4}-\d+/i)||[''])[0].toUpperCase();
+  const di=lines.findIndex(l=>/^\d{2}\.\d{2}\.\d{4}$/.test(l));
+  const date=di>=0?lines[di]:'';
+  const defect=di>=0?(lines[di+1]||''):'';
+  return{code,date,key:code+'|'+norm(defect)};
+}
+function fix(){
+  const g={};
+  cards().forEach(e=>{const p=parse(e);if(p.code&&p.date&&p.key.split('|')[1]){(g[p.key]=g[p.key]||new Set()).add(p.date)}});
+  cards().forEach(e=>{
+    const p=parse(e), n=g[p.key]?g[p.key].size:0;
+    let b=e.querySelector('.repeat-badge5');
+    if(n>1){
+      e.style.outline='2px solid #e53935';
+      if(!b){b=document.createElement('div');b.className='repeat-badge5';b.style.cssText='background:#e53935;color:#fff;font-weight:700;padding:4px 8px;border-radius:8px;display:inline-block;margin:6px 0;font-size:13px';e.prepend(b)}
+      b.textContent='🔁 Қайталанды: '+n+' рет';
+    }else{
+      e.style.outline='';
+      if(b)b.remove();
+    }
+  });
+}
+setInterval(fix,700);fix();
+})();
 </script></body>
 </html>
