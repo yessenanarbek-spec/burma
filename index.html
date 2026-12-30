@@ -188,5 +188,37 @@ function importData(input){
  });
 }
 </script>
-</body>
+<script>
+(function(){
+function norm(s){return s.toLowerCase().replace(/\d+([.,]\d+)?/g,' ').replace(/\bмм\b/g,' ').replace(/[?.,!;:()«»"']/g,' ').replace(/\s+/g,' ').trim()}
+function mark(){
+  const els=[...document.querySelectorAll('div,li,tr')].filter(e=>{
+    const t=e.innerText||'';
+    return /[А-ЯA-Z]{1,4}-\d+/i.test(t)&&/\d{2}\.\d{2}\.\d{4}/.test(t)&&![...e.children].some(c=>/[А-ЯA-Z]{1,4}-\d+/i.test(c.innerText||'')&&/\d{2}\.\d{2}\.\d{4}/.test(c.innerText||''));
+  });
+  const groups={};
+  els.forEach(e=>{
+    const lines=(e.innerText||'').split('\n').map(x=>x.trim()).filter(Boolean);
+    const code=(lines.join(' ').match(/[А-ЯA-Z]{1,4}-\d+/i)||[''])[0].toUpperCase();
+    const defect=lines.filter(l=>!/\d{2}\.\d{2}\.\d{4}/.test(l)&&l.toUpperCase()!==code&&!/^(РПХ|ББ|СП|ОЗП)/i.test(l)&&!/^(жаңа|жөнделді|күтуде|аяқталды)/i.test(l)).join(' ');
+    const key=code+'|'+norm(defect);
+    if(code&&norm(defect)){(groups[key]=groups[key]||[]).push(e)}
+  });
+  Object.values(groups).forEach(list=>{
+    if(list.length<2)return;
+    list.forEach(e=>{
+      if(e.querySelector('.repeat-badge'))return;
+      e.style.outline='2px solid #e53935';
+      const b=document.createElement('div');
+      b.className='repeat-badge';
+      b.textContent='🔁 Қайталанды: '+list.length+' рет';
+      b.style.cssText='background:#e53935;color:#fff;font-weight:700;padding:4px 8px;border-radius:8px;display:inline-block;margin:6px 0;font-size:13px';
+      e.prepend(b);
+    });
+  });
+}
+let timer;new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(mark,300)}).observe(document.body,{childList:true,subtree:true});
+mark();
+})();
+</script></body>
 </html>
