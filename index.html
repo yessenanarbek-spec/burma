@@ -414,5 +414,25 @@ function fix(){
 }
 setInterval(fix,700);fix();
 })();
-</script>--></body>
+</script>--><script id="exportScript">
+(function(){
+const b=document.createElement('button');
+b.id='exportBtn';b.textContent='📤 Көшірме жіберу';
+b.style.cssText='position:fixed;right:16px;bottom:16px;z-index:9999;background:#1565c0;color:#fff;border:0;border-radius:24px;padding:14px 18px;font-size:16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.3)';
+b.onclick=function(){
+  const data={};
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);data[k]=localStorage.getItem(k)}
+  const clone=document.documentElement.cloneNode(true);
+  const eb=clone.querySelector('#exportBtn');if(eb)eb.remove();
+  const es=clone.querySelector('#exportScript');if(es)es.remove();
+  let html='<!DOCTYPE html>\n'+clone.outerHTML;
+  const restore='<scr'+'ipt>try{const d='+JSON.stringify(data).replace(/</g,'\\u003c')+';for(const k in d)localStorage.setItem(k,d[k])}catch(e){}document.addEventListener("DOMContentLoaded",function(){setInterval(function(){document.querySelectorAll("button").forEach(function(x){if(/қосу|өшіру|сақтау|жаңа|өңдеу|🗑|✏/i.test(x.textContent))x.style.display="none"})},500)});</scr'+'ipt>';
+  html=html.replace(/<head([^>]*)>/i,'<head$1>'+restore);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  a.download='burma-koshirme.html';a.click();
+};
+document.body.appendChild(b);
+})();
+</script></body>
 </html>
